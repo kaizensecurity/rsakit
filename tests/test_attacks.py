@@ -10,9 +10,14 @@ from rsakit import (
     common_modulus,
     decrypt_crt,
     decrypt_with_factors,
+    factor_from_dp,
+    factor_from_d,
+    factor_from_phi,
     fermat,
     hastad,
+    perfect_power,
     pollard_pm1,
+    pollard_rho,
     textbook,
     wiener,
 )
@@ -50,6 +55,81 @@ def test_decrypt_crt_zero_exponent(make_normal_key):
     k = make_normal_key(seed=1)
     with pytest.raises(AttackError):
         decrypt_crt(k.c, 0, k.d % (k.q - 1), k.p, k.q)
+
+
+# ---------------------------------------------------------------------------
+# General-purpose factorization
+# ---------------------------------------------------------------------------
+
+
+def test_pollard_rho_small_factor(make_rho_key):
+    k = make_rho_key(seed=1)
+    pq = pollard_rho(k.n)
+    assert pq is not None
+    assert sorted(pq) == sorted((k.p, k.q))
+
+
+def test_pollard_rho_even(make_rho_key):
+    k = make_rho_key(seed=1)
+    assert pollard_rho(k.n * 2) == (2, k.n)
+
+
+def test_pollard_rho_prime_input(make_rho_key):
+    k = make_rho_key(seed=1)
+    assert pollard_rho(k.p, max_iterations=1000) is None
+
+
+def test_pollard_rho_budget_exhausted(make_normal_key):
+    k = make_normal_key(seed=1)
+    assert pollard_rho(k.n, max_iterations=1000) is None
+
+
+def test_perfect_power_square(make_prime_power):
+    k = make_prime_power(exp=2, seed=1)
+    assert perfect_power(k.n) == (k.p, 2)
+
+
+def test_perfect_power_cube(make_prime_power):
+    k = make_prime_power(exp=3, seed=2)
+    assert perfect_power(k.n) == (k.p, 3)
+
+
+def test_perfect_power_none(make_normal_key):
+    k = make_normal_key(seed=1)
+    assert perfect_power(k.n) is None
+
+
+# ---------------------------------------------------------------------------
+# Leaked-material factorization
+# ---------------------------------------------------------------------------
+
+
+def test_factor_from_phi(make_normal_key):
+    k = make_normal_key(seed=1)
+    pq = factor_from_phi(k.n, k.phi)
+    assert pq is not None
+    assert sorted(pq) == sorted((k.p, k.q))
+
+
+def test_factor_from_d(make_normal_key):
+    k = make_normal_key(seed=1)
+    pq = factor_from_d(k.e, k.d, k.n)
+    assert pq is not None
+    assert sorted(pq) == sorted((k.p, k.q))
+
+
+def test_factor_from_dp(make_normal_key):
+    k = make_normal_key(seed=1)
+    dp = k.d % (k.p - 1)
+    pq = factor_from_dp(k.e, dp, k.n)
+    assert pq is not None
+    assert sorted(pq) == sorted((k.p, k.q))
+
+
+def test_factor_from_d_rejects_huge_e(make_normal_key):
+    k = make_normal_key(seed=1)
+    with pytest.raises(AttackError):
+        factor_from_d(2**32 + 1, k.d, k.n, max_k=1000)
 
 
 # ---------------------------------------------------------------------------

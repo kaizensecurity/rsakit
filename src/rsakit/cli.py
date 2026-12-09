@@ -15,9 +15,11 @@ from .attacks import (
     batch_gcd,
     common_modulus,
     decrypt_crt,
+    decrypt_with_factors,
     fermat,
     hastad,
     pollard_pm1,
+    pollard_rho,
     wiener,
 )
 from .solver import factor, int_to_bytes, int_to_text, solve
@@ -53,7 +55,15 @@ def _print_message(m: int) -> None:
 
 def _cmd_solve(args: argparse.Namespace) -> int:
     try:
-        m = solve(args.n, args.e, args.c, pollard_bound=args.bound)
+        m = solve(
+            args.n,
+            args.e,
+            args.c,
+            pollard_bound=args.bound,
+            phi=args.phi,
+            d=args.d,
+            dp=args.dp,
+        )
     except AttackError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -62,7 +72,17 @@ def _cmd_solve(args: argparse.Namespace) -> int:
 
 
 def _cmd_factor(args: argparse.Namespace) -> int:
-    result = factor(args.n, args.e, pollard_bound=args.bound)
+    if (args.d is not None or args.dp is not None) and args.e is None:
+        print("error: -e is required with --d or --dp", file=sys.stderr)
+        return 1
+    result = factor(
+        args.n,
+        args.e,
+        pollard_bound=args.bound,
+        phi=args.phi,
+        d=args.d,
+        dp=args.dp,
+    )
     if result is None:
         print("error: could not factor n with the available methods", file=sys.stderr)
         return 1
@@ -143,6 +163,26 @@ def _cmd_crt_params(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_rho(args: argparse.Namespace) -> int:
+    pq = pollard_rho(args.n, max_iterations=args.iterations)
+    if pq is None:
+        print("error: Pollard rho found no factor within the iteration budget", file=sys.stderr)
+        return 1
+    print(f"p: {pq[0]}")
+    print(f"q: {pq[1]}")
+    return 0
+
+
+def _cmd_decrypt(args: argparse.Namespace) -> int:
+    try:
+        m = decrypt_with_factors(args.c, args.e, args.p, args.q)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    _print_message(m)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="rsakit",
@@ -155,12 +195,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-e", "--e", required=True, type=_parse_int, help="public exponent")
     p.add_argument("-c", "--c", required=True, type=_parse_int, help="ciphertext")
     p.add_argument("-b", "--bound", type=int, default=10_000, help="Pollard p-1 bound")
+    p.add_argument("--phi", type=_parse_int, default=None, help="leaked phi(n): decrypt directly")
+    p.add_argument("--d", type=_parse_int, default=None, help="leaked private exponent: decrypt directly")
+    p.add_argument("--dp", type=_parse_int, default=None, help="leaked dp: factor n, then decrypt")
     p.set_defaults(func=_cmd_solve)
 
     p = sub.add_parser("factor", help="factor the modulus n")
     p.add_argument("-n", "--n", required=True, type=_parse_int, help="modulus")
     p.add_argument("-e", "--e", type=_parse_int, default=None, help="public exponent (enables Wiener)")
     p.add_argument("-b", "--bound", type=int, default=10_000, help="Pollard p-1 bound")
+    p.add_argument("--phi", type=_parse_int, default=None, help="leaked phi(n)")
+    p.add_argument("--d", type=_parse_int, default=None, help="leaked private exponent (requires -e)")
+    p.add_argument("--dp", type=_parse_int, default=None, help="leaked dp = d mod (p-1) (requires -e)")
     p.set_defaults(func=_cmd_factor)
 
     p = sub.add_parser("wiener", help="Wiener's attack (small private exponent)")
@@ -177,6 +223,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-n", "--n", required=True, type=_parse_int, help="modulus")
     p.add_argument("-b", "--bound", type=int, default=10_000, help="smoothness bound")
     p.set_defaults(func=_cmd_pollard)
+
+    p = sub.add_parser("rho", help="Pollard rho factorization (catch-all)")
+    p.add_argument("-n", "--n", required=True, type=_parse_int, help="modulus")
+    p.add_argument("-i", "--iterations", type=int, default=1_000_000, help="max iterations")
+    p.set_defaults(func=_cmd_rho)
 
     p = sub.add_parser("common-modulus", help="common-modulus attack (two coprime exponents)")
     p.add_argument("-n", "--n", required=True, type=_parse_int, help="shared modulus")
@@ -203,6 +254,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-dp", "--dp", required=True, type=_parse_int, help="d mod (p-1)")
     p.add_argument("-dq", "--dq", required=True, type=_parse_int, help="d mod (q-1)")
     p.set_defaults(func=_cmd_crt_params)
+
+    p = sub.add_parser("decrypt", help="decrypt with known factors p, q")
+    p.add_argument("-c", "--c", required=True, type=_parse_int, help="ciphertext")
+    p.add_argument("-e", "--e", required=True, type=_parse_int, help="public exponent")
+    p.add_argument("-p", "--p", required=True, type=_parse_int, help="prime p")
+    p.add_argument("-q", "--q", required=True, type=_parse_int, help="prime q")
+    p.set_defaults(func=_cmd_decrypt)
 
     return parser
 

@@ -37,7 +37,7 @@ def test_solve_pollard(make_pollard_key):
 def test_solve_raises_on_strong_key(make_normal_key):
     k = make_normal_key(seed=1)
     with pytest.raises(AttackError):
-        solve(k.n, k.e, k.c, fermat_iterations=1000, pollard_bound=1000)
+        solve(k.n, k.e, k.c, fermat_iterations=1000, pollard_bound=1000, rho_iterations=1000)
 
 
 # ---------------------------------------------------------------------------
@@ -66,7 +66,46 @@ def test_factor_fermat_without_exponent(make_fermat_key):
 
 def test_factor_returns_none(make_normal_key):
     k = make_normal_key(seed=1)
-    assert factor(k.n, k.e, fermat_iterations=500, pollard_bound=500) is None
+    assert factor(k.n, k.e, fermat_iterations=500, pollard_bound=500, rho_iterations=500) is None
+
+
+def test_solve_prime_power(make_prime_power):
+    k = make_prime_power(exp=2, seed=1)
+    assert solve(k.n, k.e, k.c) == k.m
+
+
+def test_solve_with_leaked_d(make_normal_key):
+    k = make_normal_key(seed=1)
+    assert solve(k.n, k.e, k.c, d=k.d) == k.m
+
+
+def test_solve_with_leaked_phi(make_normal_key):
+    k = make_normal_key(seed=1)
+    assert solve(k.n, k.e, k.c, phi=k.phi) == k.m
+
+
+def test_solve_with_leaked_dp(make_normal_key):
+    k = make_normal_key(seed=1)
+    dp = k.d % (k.p - 1)
+    assert solve(k.n, k.e, k.c, dp=dp) == k.m
+
+
+def test_factor_with_leaked_phi(make_normal_key):
+    k = make_normal_key(seed=1)
+    result = factor(k.n, phi=k.phi)
+    assert result is not None
+    p, q, method = result
+    assert method == "phi_leak"
+    assert p * q == k.n
+
+
+def test_factor_rho_method(make_rho_key):
+    k = make_rho_key(seed=1)
+    result = factor(k.n, fermat_iterations=1000, pollard_bound=1000, rho_iterations=200_000)
+    assert result is not None
+    p, q, method = result
+    assert method == "rho"
+    assert p * q == k.n
 
 
 # ---------------------------------------------------------------------------

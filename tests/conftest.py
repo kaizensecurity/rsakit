@@ -231,3 +231,42 @@ def make_textbook():
         return SimpleNamespace(m=m, e=e, c=c)
 
     return _make
+
+
+@pytest.fixture
+def make_prime_power():
+    """RSA modulus that is a prime power ``n = p**exp`` (perfect-power target)."""
+
+    def _make(exp: int = 2, bits: int = 128, seed: int = 0, e: int = 65537) -> SimpleNamespace:
+        rng = random.Random(seed)
+        p = gen_prime(bits, rng)
+        n = p**exp
+        phi = p ** (exp - 1) * (p - 1)
+        while gcd(e, phi) != 1:
+            e += 2
+        d = pow(e, -1, phi)
+        m = rng.randrange(2, n - 1)
+        c = pow(m, e, n)
+        return SimpleNamespace(p=p, exp=exp, n=n, e=e, d=d, phi=phi, m=m, c=c)
+
+    return _make
+
+
+@pytest.fixture
+def make_rho_key():
+    """RSA key whose modulus has a small (~32-bit) factor: Pollard-rho food."""
+
+    def _make(bits: int = 512, small_bits: int = 32, seed: int = 0, e: int = 65537) -> SimpleNamespace:
+        rng = random.Random(seed)
+        p = gen_prime(small_bits, rng)
+        q = gen_prime(bits - small_bits, rng)
+        n = p * q
+        phi = (p - 1) * (q - 1)
+        while gcd(e, phi) != 1:
+            e += 2
+        d = pow(e, -1, phi)
+        m = rng.randrange(2, n - 1)
+        c = pow(m, e, n)
+        return SimpleNamespace(p=p, q=q, n=n, e=e, d=d, phi=phi, m=m, c=c)
+
+    return _make
