@@ -34,6 +34,7 @@ __all__ = [
     "hastad",
     "batch_gcd",
     "decrypt_with_factors",
+    "decrypt_crt",
 ]
 
 
@@ -46,6 +47,34 @@ def decrypt_with_factors(c: int, e: int, p: int, q: int) -> int:
     phi = (p - 1) * (q - 1)
     d = modinv(e, phi)
     return pow(c, d, p * q)
+
+
+def decrypt_crt(c: int, dp: int, dq: int, p: int, q: int) -> int:
+    """Decrypt using leaked CRT parameters ``dp = d mod (p-1)``, ``dq = d mod (q-1)``.
+
+    The public exponent is not needed: because ``e * dp ≡ 1 (mod p-1)`` and
+    ``e * dq ≡ 1 (mod q-1)``, ``c**dp mod p`` and ``c**dq mod q`` recover
+    ``m mod p`` and ``m mod q``, and the Chinese Remainder Theorem recombines
+    them into ``m`` (valid whenever ``m < p * q``). This is the standard solve
+    when a challenge leaks the CRT parameters — or a private exponent given in
+    CRT form — but not ``e``.
+
+    Raises :class:`AttackError` for inputs that cannot possibly work (``p`` or
+    ``q`` below 2, negative/zero exponents, or non-coprime moduli).
+    """
+    if p < 2 or q < 2:
+        raise AttackError("p and q must be >= 2")
+    if c < 0:
+        raise AttackError("ciphertext must be non-negative")
+    if dp < 1 or dq < 1:
+        raise AttackError("dp and dq must be >= 1")
+    m1 = pow(c, dp, p)
+    m2 = pow(c, dq, q)
+    try:
+        m, _ = crt([m1, m2], [p, q])
+    except ValueError as exc:
+        raise AttackError(str(exc)) from exc
+    return m
 
 
 def textbook(c: int, e: int) -> Optional[int]:

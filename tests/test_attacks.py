@@ -8,6 +8,7 @@ from rsakit import (
     AttackError,
     batch_gcd,
     common_modulus,
+    decrypt_crt,
     decrypt_with_factors,
     fermat,
     hastad,
@@ -25,6 +26,30 @@ from rsakit import (
 def test_decrypt_with_factors(make_normal_key):
     k = make_normal_key(seed=1)
     assert decrypt_with_factors(k.c, k.e, k.p, k.q) == k.m
+
+
+# ---------------------------------------------------------------------------
+# decrypt_crt (leaked CRT parameters)
+# ---------------------------------------------------------------------------
+
+
+def test_decrypt_crt(make_normal_key):
+    k = make_normal_key(seed=1)
+    dp = k.d % (k.p - 1)
+    dq = k.d % (k.q - 1)
+    assert decrypt_crt(k.c, dp, dq, k.p, k.q) == k.m
+
+
+def test_decrypt_crt_bad_prime(make_normal_key):
+    k = make_normal_key(seed=1)
+    with pytest.raises(AttackError):
+        decrypt_crt(k.c, k.d % (k.p - 1), k.d % (k.q - 1), 1, k.q)
+
+
+def test_decrypt_crt_zero_exponent(make_normal_key):
+    k = make_normal_key(seed=1)
+    with pytest.raises(AttackError):
+        decrypt_crt(k.c, 0, k.d % (k.q - 1), k.p, k.q)
 
 
 # ---------------------------------------------------------------------------

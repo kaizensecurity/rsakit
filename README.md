@@ -48,6 +48,7 @@ attacks that `solve` grinds through for you.
 | **Two ciphertexts, same `n`, different `e`** | Common modulus | `rsakit common-modulus` |
 | **Many ciphertexts, same small `e`, different `n`** | Håstad broadcast | `rsakit broadcast` |
 | **Many moduli, "shared generation" theme** | Batch GCD | `rsakit gcd` |
+| **Leaked `dp`, `dq` (CRT params), no `e`** | CRT-params decrypt | `rsakit crt-params` |
 | Hint of a small private exponent `d` | Wiener | `rsakit wiener` / `solve` |
 | Factors of `n` sit close to `sqrt(n)` | Fermat | `rsakit fermat` / `solve` |
 | `n` has a small / smooth factor | Pollard p-1 | `rsakit pollard` / `solve` |
@@ -66,6 +67,7 @@ The bottom rows aren't visible by inspection, so just let `solve` try them.
 | Common modulus | same `n`, `m`, coprime `e1`, `e2` | `common_modulus(n, e1, e2, c1, c2)` |
 | Håstad broadcast | same `m`, small `e`, >= e coprime moduli | `hastad(cs, e, ns)` |
 | Batch GCD | moduli share a prime factor | `batch_gcd(ns)` |
+| CRT parameters | `dp`, `dq` leaked; `e` not needed | `decrypt_crt(c, dp, dq, p, q)` |
 
 ## CLI
 
@@ -78,6 +80,7 @@ $ rsakit pollard -n <N> [-b <bound>]                       # smooth p-1 (default
 $ rsakit common-modulus -n <N> -e1 <E1> -e2 <E2> -c1 <C1> -c2 <C2>
 $ rsakit broadcast -e <E> -n <N1,N2,...> -c <C1,C2,...>
 $ rsakit gcd -n <N1,N2,...>
+$ rsakit crt-params -c <C> -p <P> -q <Q> -dp <DP> -dq <DQ>        # leaked CRT parameters
 ```
 
 All numbers accept decimal or `0x` hexadecimal. Lists are comma-separated.
@@ -87,13 +90,14 @@ All numbers accept decimal or `0x` hexadecimal. Lists are comma-separated.
 ```python
 from rsakit import (solve, factor, textbook, wiener, fermat, pollard_pm1,
                     common_modulus, hastad, batch_gcd, decrypt_with_factors,
-                    int_to_bytes, int_to_text)
+                    decrypt_crt, int_to_bytes, int_to_text)
 
 # factorization attacks -> (p, q) or None
 p, q = wiener(e, n)
 p, q = fermat(n)
 p, q = pollard_pm1(n, bound=100_000)
 m = decrypt_with_factors(c, e, p, q)     # once you have the factors
+m = decrypt_crt(c, dp, dq, p, q)         # leaked CRT params — no e needed
 
 # multi-ciphertext attacks -> plaintext or shared factor, or None
 m = common_modulus(n, e1, e2, c1, c2)    # same n, two coprime exponents

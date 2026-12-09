@@ -14,6 +14,7 @@ from .attacks import (
     AttackError,
     batch_gcd,
     common_modulus,
+    decrypt_crt,
     fermat,
     hastad,
     pollard_pm1,
@@ -132,6 +133,16 @@ def _cmd_gcd(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_crt_params(args: argparse.Namespace) -> int:
+    try:
+        m = decrypt_crt(args.c, args.dp, args.dq, args.p, args.q)
+    except AttackError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    _print_message(m)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="rsakit",
@@ -184,6 +195,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("gcd", help="find a prime factor shared between moduli")
     p.add_argument("-n", "--n", required=True, type=_parse_int_list, help="comma-separated moduli")
     p.set_defaults(func=_cmd_gcd)
+
+    p = sub.add_parser("crt-params", help="decrypt with leaked CRT parameters (dp, dq)")
+    p.add_argument("-c", "--c", required=True, type=_parse_int, help="ciphertext")
+    p.add_argument("-p", "--p", required=True, type=_parse_int, help="prime p")
+    p.add_argument("-q", "--q", required=True, type=_parse_int, help="prime q")
+    p.add_argument("-dp", "--dp", required=True, type=_parse_int, help="d mod (p-1)")
+    p.add_argument("-dq", "--dq", required=True, type=_parse_int, help="d mod (q-1)")
+    p.set_defaults(func=_cmd_crt_params)
 
     return parser
 

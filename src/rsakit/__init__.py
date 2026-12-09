@@ -19,6 +19,7 @@ from .attacks import (
     AttackError,
     batch_gcd,
     common_modulus,
+    decrypt_crt,
     decrypt_with_factors,
     fermat,
     hastad,
@@ -42,6 +43,7 @@ __all__ = [
     "hastad",
     "batch_gcd",
     "decrypt_with_factors",
+    "decrypt_crt",
     # solver + helpers
     "solve",
     "factor",

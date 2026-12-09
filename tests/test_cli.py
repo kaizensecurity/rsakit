@@ -81,6 +81,23 @@ def test_cli_pollard(make_pollard_key, capsys):
     assert str(k.p) in out
 
 
+def test_cli_crt_params(make_normal_key, capsys):
+    k = make_normal_key(seed=1)
+    rc = main(
+        [
+            "crt-params",
+            "-c", str(k.c),
+            "-p", str(k.p),
+            "-q", str(k.q),
+            "-dp", str(k.d % (k.p - 1)),
+            "-dq", str(k.d % (k.q - 1)),
+        ]
+    )
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert str(k.m) in out
+
+
 def test_cli_argparse_error_exits():
     import pytest
 
