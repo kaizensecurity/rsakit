@@ -28,7 +28,7 @@ from .attacks import (
 )
 from .solver import factor, int_to_bytes, int_to_text, solve
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "__version__",

@@ -1,6 +1,6 @@
 [project]
 name = "rsakit"
-version = "0.1.0"
+version = "0.1.1"
 description = "Pure-Python RSA attack toolkit for CTF players: Wiener, Fermat, Pollard p-1, common modulus, Håstad broadcast, batch GCD, and an auto-solver."
 readme = "README.md"
 license = "MIT"
