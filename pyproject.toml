@@ -5,7 +5,7 @@ description = "Pure-Python RSA attack toolkit for CTF players: Wiener, Fermat, P
 readme = "README.md"
 license = "MIT"
 license-files = ["LICEN[CS]E*"]
-authors = [{ name = "Ben Carman", email = "benthecarman@live.com" }]
+authors = [{ name = "kaizensecurity", email = "kaizenphp@gmail.com" }]
 requires-python = ">=3.9"
 keywords = ["rsa", "ctf", "cryptography", "crypto", "ctf-tools", "wiener", "attack"]
 classifiers = [
